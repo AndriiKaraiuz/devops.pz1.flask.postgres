@@ -1,0 +1,58 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: devops_api
+    ports:
+      - "5000:5000"
+    environment:
+      DB_HOST: db
+      DB_NAME: devopsdb
+      DB_USER: devopsuser
+      DB_PASSWORD: devopspassword
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - devops_network
+
+  db:
+    image: postgres:16
+    container_name: devops_postgres
+    environment:
+      POSTGRES_DB: devopsdb
+      POSTGRES_USER: devopsuser
+      POSTGRES_PASSWORD: devopspassword
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - devops_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U devopsuser -d devopsdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  pgadmin:
+    image: dpage/pgadmin4:8
+    container_name: devops_pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@admin.com
+      PGADMIN_DEFAULT_PASSWORD: admin
+    ports:
+      - "5050:80"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - devops_network
+
+volumes:
+  postgres_data:
+
+networks:
+  devops_network:
+    driver: bridge
